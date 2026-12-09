@@ -146,3 +146,58 @@ jobs:
         with:
           name: profiler-macos
           path: bin/Release/libMetreja.Profiler.dylib
+
+  build-linux:
+    # The oldest supported runner sets the glibc floor of the shipped .so
+    runs-on: ubuntu-22.04
+
+    env:
+      HUSKY: 0
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up .NET 8 through 11
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+            11.0.x
+
+      - name: Install GitVersion
+        uses: gittools/actions/gitversion/setup@v4.7.0
+        with:
+          versionSpec: '6.x'
+
+      - name: Determine version
+        id: gitversion
+        uses: gittools/actions/gitversion/execute@v4.7.0
+
+      - name: Display version
+        run: echo "SemVer ${{ steps.gitversion.outputs.semVer }}"
+
+      - name: Build Metreja.Profiler (CMake)
+        run: scripts/build-linux.sh
+
+      - name: Restore .NET dependencies
+        run: dotnet restore
+
+      - name: Build Metreja.Tool
+        run: dotnet build src/Metreja.Tool/Metreja.Tool.csproj -c Release --no-restore
+
+      - name: Build Metreja.TestApp
+        run: dotnet build test/Metreja.TestApp/Metreja.TestApp.csproj -c Release --no-restore
+
+      - name: Run integration tests
+        run: dotnet test test/Metreja.IntegrationTests/Metreja.IntegrationTests.csproj -c Release --no-restore --verbosity normal
+
+      - name: Upload profiler shared library
+        if: success() && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: profiler-linux
+          path: bin/Release/libMetreja.Profiler.so

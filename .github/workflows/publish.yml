@@ -68,11 +68,20 @@ jobs:
           name: profiler-macos
           path: bin/Release
 
+      - name: Download Linux profiler from latest CI
+        uses: dawidd6/action-download-artifact@v28
+        with:
+          workflow: build-and-test.yml
+          commit: ${{ github.sha }}
+          name: profiler-linux
+          path: bin/Release
+
       - name: Verify native binaries
         run: |
           ls -la bin/Release/
           test -f bin/Release/Metreja.Profiler.dll
           test -f bin/Release/libMetreja.Profiler.dylib
+          test -f bin/Release/libMetreja.Profiler.so
 
       - name: Restore .NET dependencies
         run: dotnet restore
@@ -94,6 +103,7 @@ jobs:
             for framework in "${frameworks[@]}"; do
               grep -Fx "tools/$framework/any/Metreja.Profiler.dll" <<< "$entries"
               grep -Fx "tools/$framework/any/libMetreja.Profiler.dylib" <<< "$entries"
+              grep -Fx "tools/$framework/any/libMetreja.Profiler.so" <<< "$entries"
             done
           done
 
