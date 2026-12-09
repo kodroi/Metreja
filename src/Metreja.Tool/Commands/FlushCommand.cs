@@ -28,10 +28,10 @@ public static class FlushCommand
 
             if (OperatingSystem.IsWindows())
                 return Task.FromResult(FlushWindows(pid));
-            if (OperatingSystem.IsMacOS())
-                return Task.FromResult(FlushMacOS(pid));
+            if (OperatingSystem.IsMacOS() || OperatingSystem.IsLinux())
+                return Task.FromResult(FlushPosix(pid));
 
-            Console.Error.WriteLine("Error: flush command is only supported on Windows and macOS.");
+            Console.Error.WriteLine("Error: flush command is only supported on Windows, macOS and Linux.");
             return Task.FromResult(1);
         });
 
@@ -66,12 +66,12 @@ public static class FlushCommand
         }
     }
 
-    private static int FlushMacOS(int pid)
+    private static int FlushPosix(int pid)
     {
         var semName = $"/MetrejaFlush_{pid}";
 
         var sem = SemOpen(semName, 0, 0, 0);
-        if (sem == SEM_FAILED)
+        if (sem == SEM_FAILED || sem == IntPtr.Zero)
         {
             Console.Error.WriteLine(
                 $"Error: No profiled process found with PID {pid}. " +
@@ -97,15 +97,33 @@ public static class FlushCommand
         return 0;
     }
 
+    // macOS returns (sem_t*)-1 on failure, glibc returns NULL
     private static readonly IntPtr SEM_FAILED = new(-1);
+
+    private static IntPtr SemOpen(string name, int oflag, uint mode, uint value) =>
+        OperatingSystem.IsMacOS() ? MacSemOpen(name, oflag, mode, value) : LibcSemOpen(name, oflag, mode, value);
+
+    private static int SemPost(IntPtr sem) => OperatingSystem.IsMacOS() ? MacSemPost(sem) : LibcSemPost(sem);
+
+    private static int SemClose(IntPtr sem) => OperatingSystem.IsMacOS() ? MacSemClose(sem) : LibcSemClose(sem);
 
     [DllImport("libSystem.B.dylib", EntryPoint = "sem_open", SetLastError = true,
         CharSet = CharSet.Ansi, BestFitMapping = false, ThrowOnUnmappableChar = true)]
-    private static extern IntPtr SemOpen(string name, int oflag, uint mode, uint value);
+    private static extern IntPtr MacSemOpen(string name, int oflag, uint mode, uint value);
 
     [DllImport("libSystem.B.dylib", EntryPoint = "sem_post", SetLastError = true)]
-    private static extern int SemPost(IntPtr sem);
+    private static extern int MacSemPost(IntPtr sem);
 
     [DllImport("libSystem.B.dylib", EntryPoint = "sem_close", SetLastError = true)]
-    private static extern int SemClose(IntPtr sem);
+    private static extern int MacSemClose(IntPtr sem);
+
+    [DllImport("libc", EntryPoint = "sem_open", SetLastError = true,
+        CharSet = CharSet.Ansi, BestFitMapping = false, ThrowOnUnmappableChar = true)]
+    private static extern IntPtr LibcSemOpen(string name, int oflag, uint mode, uint value);
+
+    [DllImport("libc", EntryPoint = "sem_post", SetLastError = true)]
+    private static extern int LibcSemPost(IntPtr sem);
+
+    [DllImport("libc", EntryPoint = "sem_close", SetLastError = true)]
+    private static extern int LibcSemClose(IntPtr sem);
 }

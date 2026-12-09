@@ -101,11 +101,11 @@ public class ManualFlushTests
             var semName = $"/{eventName}";
             for (var i = 0; i < maxRetries; i++)
             {
-                var sem = PosixSemaphore.sem_open(semName, 0, 0, 0);
-                if (sem != PosixSemaphore.SEM_FAILED)
+                var sem = PosixSemaphore.SemOpen(semName, 0, 0, 0);
+                if (sem != PosixSemaphore.SEM_FAILED && sem != IntPtr.Zero)
                 {
-                    _ = PosixSemaphore.sem_post(sem);
-                    _ = PosixSemaphore.sem_close(sem);
+                    _ = PosixSemaphore.SemPost(sem);
+                    _ = PosixSemaphore.SemClose(sem);
                     return;
                 }
 
@@ -119,15 +119,32 @@ public class ManualFlushTests
 
     private static class PosixSemaphore
     {
+        // macOS returns (sem_t*)-1 on failure, glibc returns NULL
         public static readonly IntPtr SEM_FAILED = new(-1);
 
-        [DllImport("libSystem.B.dylib", SetLastError = true, CharSet = CharSet.Ansi, BestFitMapping = false, ThrowOnUnmappableChar = true)]
-        public static extern IntPtr sem_open([MarshalAs(UnmanagedType.LPStr)] string name, int oflag, uint mode, uint value);
+        public static IntPtr SemOpen(string name, int oflag, uint mode, uint value) =>
+            OperatingSystem.IsMacOS() ? MacSemOpen(name, oflag, mode, value) : LibcSemOpen(name, oflag, mode, value);
 
-        [DllImport("libSystem.B.dylib", SetLastError = true)]
-        public static extern int sem_post(IntPtr sem);
+        public static int SemPost(IntPtr sem) => OperatingSystem.IsMacOS() ? MacSemPost(sem) : LibcSemPost(sem);
 
-        [DllImport("libSystem.B.dylib", SetLastError = true)]
-        public static extern int sem_close(IntPtr sem);
+        public static int SemClose(IntPtr sem) => OperatingSystem.IsMacOS() ? MacSemClose(sem) : LibcSemClose(sem);
+
+        [DllImport("libSystem.B.dylib", EntryPoint = "sem_open", SetLastError = true, CharSet = CharSet.Ansi, BestFitMapping = false, ThrowOnUnmappableChar = true)]
+        private static extern IntPtr MacSemOpen([MarshalAs(UnmanagedType.LPStr)] string name, int oflag, uint mode, uint value);
+
+        [DllImport("libSystem.B.dylib", EntryPoint = "sem_post", SetLastError = true)]
+        private static extern int MacSemPost(IntPtr sem);
+
+        [DllImport("libSystem.B.dylib", EntryPoint = "sem_close", SetLastError = true)]
+        private static extern int MacSemClose(IntPtr sem);
+
+        [DllImport("libc", EntryPoint = "sem_open", SetLastError = true, CharSet = CharSet.Ansi, BestFitMapping = false, ThrowOnUnmappableChar = true)]
+        private static extern IntPtr LibcSemOpen([MarshalAs(UnmanagedType.LPStr)] string name, int oflag, uint mode, uint value);
+
+        [DllImport("libc", EntryPoint = "sem_post", SetLastError = true)]
+        private static extern int LibcSemPost(IntPtr sem);
+
+        [DllImport("libc", EntryPoint = "sem_close", SetLastError = true)]
+        private static extern int LibcSemClose(IntPtr sem);
     }
 }
