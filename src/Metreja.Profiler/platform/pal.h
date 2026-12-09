@@ -18,8 +18,9 @@
 
 typedef int32_t HRESULT;
 typedef uint32_t DWORD;
-typedef unsigned long ULONG;
-typedef long LONG;
+// 32-bit like the CoreCLR PAL; long is 64-bit on LP64, which breaks ULONG[] arrays passed by the runtime
+typedef uint32_t ULONG;
+typedef int32_t LONG;
 typedef int BOOL;
 typedef char16_t WCHAR;
 typedef uintptr_t UINT_PTR;
