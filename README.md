@@ -43,7 +43,7 @@ Existing .NET profilers require a human in the seat — launching GUIs, clicking
 
 ## Installation
 
-**Prerequisites:** .NET 8, 9, 10, or 11 SDK. Windows 10/11 (x64) or macOS 14+ (Apple Silicon).
+**Prerequisites:** .NET 8, 9, 10, or 11 SDK. Windows 10/11 (x64), macOS 14+ (Apple Silicon) or Linux x64 (glibc 2.34+).
 
 ```bash
 dotnet tool install -g Metreja.Tool
@@ -172,6 +172,11 @@ Read the full design philosophy in [`docs/design-philosophy.md`](docs/design-phi
 - CMake (`brew install cmake`)
 - [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) (targets .NET 8, 9, 10, and 11)
 
+**Linux prerequisites:**
+- x64 (ARM64 builds but is untested), glibc 2.34+
+- GCC or Clang with C++20 support, CMake 3.20+
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) (targets .NET 8, 9, 10, and 11)
+
 Running the full integration suite also requires the .NET 8, 9, and 10 runtimes.
 
 ```bash
@@ -183,6 +188,9 @@ msbuild src/Metreja.Profiler/Metreja.Profiler.vcxproj /p:Configuration=Release /
 
 # Build profiler — macOS
 scripts/build-macos.sh
+
+# Build profiler — Linux
+scripts/build-linux.sh
 
 # Build the test app and run integration tests on .NET 8 through 11
 dotnet build test/Metreja.TestApp/Metreja.TestApp.csproj -c Release
@@ -196,12 +204,13 @@ scripts/format-cpp.sh    # macOS/Linux
 Build outputs:
 - **Windows:** .NET 11 CLI at `src/Metreja.Tool/bin/Release/net11.0/metreja.exe`, profiler DLL at `bin/Release/Metreja.Profiler.dll`
 - **macOS:** .NET 11 CLI at `src/Metreja.Tool/bin/Release/net11.0/metreja`, profiler dylib at `bin/Release/libMetreja.Profiler.dylib`
+- **Linux:** .NET 11 CLI at `src/Metreja.Tool/bin/Release/net11.0/metreja`, profiler at `bin/Release/libMetreja.Profiler.so`
 
 ## Architecture
 
 Metreja is a two-component system:
 
-1. **Metreja.Profiler** — Native C++ library (DLL on Windows, dylib on macOS) implementing `ICorProfilerCallback10` with ELT3 hooks. Attaches to the .NET runtime via `COR_PROFILER` environment variables, hooks method enter/leave, and writes NDJSON traces. GC monitoring uses `COR_PRF_HIGH_BASIC_GC` to provide GC callbacks without disabling concurrent GC, with additional heap statistics via EventPipe on .NET 5+.
+1. **Metreja.Profiler** — Native C++ library (DLL on Windows, dylib on macOS, .so on Linux) implementing `ICorProfilerCallback10` with ELT3 hooks. Attaches to the .NET runtime via `COR_PROFILER` environment variables, hooks method enter/leave, and writes NDJSON traces. GC monitoring uses `COR_PRF_HIGH_BASIC_GC` to provide GC callbacks without disabling concurrent GC, with additional heap statistics via EventPipe on .NET 5+.
 
 2. **Metreja.Tool** — C# CLI for session management and trace analysis. Creates session configs, generates profiler environment scripts, and provides 11 analysis commands (hotspots, calltree, callers, memory, exceptions, timeline, threads, trend, summary, analyze-diff, check) plus utilities (run, flush, list, merge, export). All analysis commands support `--format json`.
 

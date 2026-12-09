@@ -20,6 +20,9 @@ scripts/build-macos.sh
 # Or manually:
 cd src/Metreja.Profiler && cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build
 
+# Build profiler — Linux (x64, via CMake)
+scripts/build-linux.sh
+
 # Build the test app and run integration tests on .NET 8 through 11
 dotnet build test/Metreja.TestApp/Metreja.TestApp.csproj -c Release
 dotnet test test/Metreja.IntegrationTests/Metreja.IntegrationTests.csproj -c Release
@@ -35,12 +38,13 @@ scripts/format-cpp.sh    # macOS/Linux
 Build outputs:
 - **Windows:** .NET 11 CLI at `src/Metreja.Tool/bin/Release/net11.0/metreja.exe`, profiler DLL at `bin/Release/Metreja.Profiler.dll`
 - **macOS:** .NET 11 CLI at `src/Metreja.Tool/bin/Release/net11.0/metreja`, profiler dylib at `bin/Release/libMetreja.Profiler.dylib`
+- **Linux:** .NET 11 CLI at `src/Metreja.Tool/bin/Release/net11.0/metreja`, profiler at `bin/Release/libMetreja.Profiler.so`
 
 ## Architecture
 
 **Two-component system:**
 
-1. **Metreja.Profiler** (`src/Metreja.Profiler/`) — Native C++ library (vcxproj on Windows x64 / CMake on macOS ARM64, C++20). Windows uses MASM assembly helpers (`amd64/asmhelpers.asm`), macOS uses GAS (`arm64/asmhelpers.S`). Platform abstraction via `platform/pal*.h` headers. Implements COM class factory with CLSID `{7C8F944B-4810-4999-BF98-6A3361185FC2}`. Attaches to .NET runtime via `COR_PROFILER` environment variables, hooks method enter/leave via ELT3, writes NDJSON traces.
+1. **Metreja.Profiler** (`src/Metreja.Profiler/`) — Native C++ library (vcxproj on Windows x64 / CMake on macOS ARM64 and Linux x64, C++20). Windows uses MASM assembly helpers (`amd64/asmhelpers.asm`), macOS and Linux use GAS (`arm64/asmhelpers.S`, `amd64/asmhelpers.S`). Platform abstraction via `platform/pal*.h` headers. Implements COM class factory with CLSID `{7C8F944B-4810-4999-BF98-6A3361185FC2}`. Attaches to .NET runtime via `COR_PROFILER` environment variables, hooks method enter/leave via ELT3, writes NDJSON traces.
 
 2. **Metreja.Tool** (`src/Metreja.Tool/`) — C# CLI targeting .NET 8, 9, 10, and 11. Uses System.CommandLine 2.0.3. Session-based: configs stored in `.metreja/sessions/{sessionId}.json`. Commands split across `Commands/` (session management) and `Analysis/` (hotspots, calltree, callers, memory, diff).
 
@@ -77,7 +81,7 @@ Events written by the profiler DLL (controlled by `set events` command):
 
 **Husky.Net** manages git hooks (`.husky/`). Auto-installed on `dotnet restore` via `Directory.Build.targets`. The pre-commit hook runs `.husky/clang-format-check.sh` on staged `*.cpp`/`*.h` files — fails the commit if formatting differs from `.clang-format`.
 
-**CI** (`.github/workflows/build-and-test.yml`): two jobs — `build-windows` (msbuild + clang-tidy + tests) and `build-macos` (CMake + tests, `continue-on-error: true`). Set `HUSKY=0` to skip hook installation in CI.
+**CI** (`.github/workflows/build-and-test.yml`): three jobs — `build-windows` (msbuild + clang-tidy + tests), `build-macos` (CMake + tests, `continue-on-error: true`) and `build-linux` (CMake + tests on Ubuntu 22.04). Set `HUSKY=0` to skip hook installation in CI.
 
 ## Snapshot Testing Workflow
 
@@ -106,6 +110,8 @@ GitVersion (ContinuousDeployment mode) drives semver. Bump via commit messages: 
 - vcxproj OutDir must use `$(SolutionDir)\bin\` (backslash) to avoid path concatenation bug
 - System.CommandLine 2.0.3 stable API: `Subcommands.Add`, `SetAction`, `ParseResult.InvokeAsync`
 - C++ async state machine detection: `MethodCache` detects `MoveNext` on `IAsyncStateMachine` implementors and unwraps to the original method name
+- Non-Windows PAL: `ULONG`/`LONG` must stay 32-bit like the CoreCLR PAL (the runtime passes `ULONG[]` arrays, e.g. `ObjectsAllocatedByClass`)
+- `sem_open` returns `SEM_FAILED` = -1 on macOS but NULL on glibc; check both
 - Per-thread call stacks use TLS — `CallStackManager` maintains deferred unwind state for exception handling
 
 ## Adding a New Event Type
@@ -148,4 +154,9 @@ Always respond to every review comment on PRs with an inline reply:
 - macOS 14+ (Apple Silicon / ARM64)
 - Xcode Command Line Tools (provides clang++)
 - CMake (`brew install cmake`)
+- .NET 11 SDK and .NET 8, 9, and 10 runtimes for the full integration suite
+
+**Linux:**
+- x64 (ARM64 builds but is untested), glibc 2.34+
+- GCC or Clang with C++20 support, CMake 3.20+
 - .NET 11 SDK and .NET 8, 9, and 10 runtimes for the full integration suite
