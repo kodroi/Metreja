@@ -338,11 +338,8 @@ typedef struct ITypeInfo ITypeInfo;
 #define FORCEINLINE inline __attribute__((always_inline))
 #endif
 
-// SIZE_T / PSIZE_T
-#ifndef _SIZE_T_DEFINED
+// SIZE_T (unguarded: GCC's stddef.h defines _SIZE_T_DEFINED for size_t itself)
 typedef size_t SIZE_T;
-#define _SIZE_T_DEFINED
-#endif
 
 // LCID (locale ID)
 typedef DWORD LCID;

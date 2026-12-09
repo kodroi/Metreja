@@ -20,6 +20,8 @@ set(PROFILER_SOURCES
 # Platform-specific assembly
 if(CMAKE_SYSTEM_PROCESSOR STREQUAL "arm64" OR CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
     list(APPEND PROFILER_SOURCES arm64/asmhelpers.S)
+elseif(CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64" OR CMAKE_SYSTEM_PROCESSOR STREQUAL "AMD64")
+    list(APPEND PROFILER_SOURCES amd64/asmhelpers.S)
 endif()
 
 add_library(Metreja.Profiler SHARED ${PROFILER_SOURCES})
@@ -57,4 +59,21 @@ if(APPLE)
         COMMAND codesign --force --sign - $<TARGET_FILE:Metreja.Profiler>
         COMMENT "Ad-hoc code signing libMetreja.Profiler.dylib"
     )
+endif()
+
+# Linux-specific settings
+if(UNIX AND NOT APPLE)
+    find_package(Threads REQUIRED)
+    target_link_libraries(Metreja.Profiler PRIVATE Threads::Threads)
+
+    # Export only DllGetClassObject and DllCanUnloadNow
+    set_target_properties(Metreja.Profiler PROPERTIES
+        LINK_FLAGS "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/platform/exports.map"
+        CXX_VISIBILITY_PRESET hidden
+        PREFIX "lib"
+        SUFFIX ".so"
+    )
+
+    # Link the C++ runtime statically so the .so does not depend on the build host's libstdc++
+    target_link_options(Metreja.Profiler PRIVATE -static-libstdc++ -static-libgcc)
 endif()

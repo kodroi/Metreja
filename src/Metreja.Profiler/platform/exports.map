@@ -1,0 +1,7 @@
+{
+    global:
+        DllGetClassObject;
+        DllCanUnloadNow;
+    local:
+        *;
+};
