@@ -22,8 +22,8 @@ public static class ProfilerPrerequisites
 
     public static string GetProfilerDllPath(string solutionRoot)
     {
-        var fileName = RuntimeInformation.IsOSPlatform(OSPlatform.OSX)
-            ? "libMetreja.Profiler.dylib"
+        var fileName = RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? "libMetreja.Profiler.dylib"
+            : RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? "libMetreja.Profiler.so"
             : "Metreja.Profiler.dll";
         return Path.Combine(solutionRoot, "bin", "Release", fileName);
     }

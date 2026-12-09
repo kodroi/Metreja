@@ -20,7 +20,7 @@ inline void PalQueryPerformanceFrequency(long long& freq)
     freq = f.QuadPart;
 }
 
-#else // macOS
+#elif defined(__APPLE__)
 
 #include <mach/mach_time.h>
 #include <cstdint>
@@ -38,5 +38,18 @@ inline void PalQueryPerformanceFrequency(long long& freq)
     mach_timebase_info(&info);
     freq = static_cast<long long>(1000000000ULL * info.denom / info.numer);
 }
+
+#else // Linux
+
+#include <ctime>
+
+inline void PalQueryPerformanceCounter(long long& ticks)
+{
+    timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    ticks = static_cast<long long>(ts.tv_sec) * 1000000000LL + ts.tv_nsec;
+}
+
+inline void PalQueryPerformanceFrequency(long long& freq) { freq = 1000000000LL; }
 
 #endif

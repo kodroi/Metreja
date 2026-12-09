@@ -33,6 +33,12 @@
 //   [sp+480] Q28, Q29
 //   [sp+512] Q30, Q31
 
+#if defined(__APPLE__)
+#define C_FUNC(name) _##name
+#else
+#define C_FUNC(name) name
+#endif
+
 .text
 .align 4
 
@@ -115,14 +121,14 @@
 //-----------------------------------------------------------------------------
 // EnterNaked — Called by CLR on method enter
 //-----------------------------------------------------------------------------
-.globl _EnterNaked
+.globl C_FUNC(EnterNaked)
 .align 4
-_EnterNaked:
+C_FUNC(EnterNaked):
     SAVE_REGS
 
     // Load original X0, X1 from save area for the call
     ldp     x0, x1, [sp, #16]
-    bl      _EnterStub
+    bl      C_FUNC(EnterStub)
 
     RESTORE_REGS
     ret
@@ -130,13 +136,13 @@ _EnterNaked:
 //-----------------------------------------------------------------------------
 // LeaveNaked — Called by CLR on method leave
 //-----------------------------------------------------------------------------
-.globl _LeaveNaked
+.globl C_FUNC(LeaveNaked)
 .align 4
-_LeaveNaked:
+C_FUNC(LeaveNaked):
     SAVE_REGS
 
     ldp     x0, x1, [sp, #16]
-    bl      _LeaveStub
+    bl      C_FUNC(LeaveStub)
 
     RESTORE_REGS
     ret
@@ -144,13 +150,17 @@ _LeaveNaked:
 //-----------------------------------------------------------------------------
 // TailcallNaked — Called by CLR on tail call
 //-----------------------------------------------------------------------------
-.globl _TailcallNaked
+.globl C_FUNC(TailcallNaked)
 .align 4
-_TailcallNaked:
+C_FUNC(TailcallNaked):
     SAVE_REGS
 
     ldp     x0, x1, [sp, #16]
-    bl      _TailcallStub
+    bl      C_FUNC(TailcallStub)
 
     RESTORE_REGS
     ret
+
+#if defined(__linux__)
+.section .note.GNU-stack, "", @progbits
+#endif

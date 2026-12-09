@@ -5,7 +5,9 @@ namespace Metreja.Tool.Config;
 public static class ProfilerLocator
 {
     private static string DllName =>
-        RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? "libMetreja.Profiler.dylib" : "Metreja.Profiler.dll";
+        RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? "libMetreja.Profiler.dylib"
+        : RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? "libMetreja.Profiler.so"
+        : "Metreja.Profiler.dll";
 
     public static string? GetDefaultProfilerPath()
     {

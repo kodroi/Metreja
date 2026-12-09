@@ -21,6 +21,7 @@
     <PostHogApiKey Condition="'$(PostHogApiKey)' == ''"></PostHogApiKey>
     <ProfilerDllPath>$(MSBuildThisFileDirectory)..\..\bin\Release\Metreja.Profiler.dll</ProfilerDllPath>
     <ProfilerDylibPath>$(MSBuildThisFileDirectory)../../bin/Release/libMetreja.Profiler.dylib</ProfilerDylibPath>
+    <ProfilerSoPath>$(MSBuildThisFileDirectory)../../bin/Release/libMetreja.Profiler.so</ProfilerSoPath>
   </PropertyGroup>
 
   <ItemGroup>
@@ -47,10 +48,16 @@
     <Content Include="$(ProfilerDylibPath)" Pack="false" CopyToOutputDirectory="PreserveNewest" Link="libMetreja.Profiler.dylib" Condition="Exists('$(ProfilerDylibPath)')" />
   </ItemGroup>
 
+  <!-- Linux: include the shared object -->
+  <ItemGroup>
+    <Content Include="$(ProfilerSoPath)" Pack="false" CopyToOutputDirectory="PreserveNewest" Link="libMetreja.Profiler.so" Condition="Exists('$(ProfilerSoPath)')" />
+  </ItemGroup>
+
   <Target Name="IncludeNativeProfilerInToolPackage" BeforeTargets="GenerateNuspec">
     <ItemGroup>
       <_PackageFiles Include="$(ProfilerDllPath)" PackagePath="tools/$(TargetFramework)/any/" Condition="Exists('$(ProfilerDllPath)')" />
       <_PackageFiles Include="$(ProfilerDylibPath)" PackagePath="tools/$(TargetFramework)/any/" Condition="Exists('$(ProfilerDylibPath)')" />
+      <_PackageFiles Include="$(ProfilerSoPath)" PackagePath="tools/$(TargetFramework)/any/" Condition="Exists('$(ProfilerSoPath)')" />
     </ItemGroup>
   </Target>
 

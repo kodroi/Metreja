@@ -18,8 +18,9 @@
 
 typedef int32_t HRESULT;
 typedef uint32_t DWORD;
-typedef unsigned long ULONG;
-typedef long LONG;
+// 32-bit like the CoreCLR PAL; long is 64-bit on LP64, which breaks ULONG[] arrays passed by the runtime
+typedef uint32_t ULONG;
+typedef int32_t LONG;
 typedef int BOOL;
 typedef char16_t WCHAR;
 typedef uintptr_t UINT_PTR;
@@ -337,11 +338,8 @@ typedef struct ITypeInfo ITypeInfo;
 #define FORCEINLINE inline __attribute__((always_inline))
 #endif
 
-// SIZE_T / PSIZE_T
-#ifndef _SIZE_T_DEFINED
+// SIZE_T (unguarded: GCC's stddef.h defines _SIZE_T_DEFINED for size_t itself)
 typedef size_t SIZE_T;
-#define _SIZE_T_DEFINED
-#endif
 
 // LCID (locale ID)
 typedef DWORD LCID;

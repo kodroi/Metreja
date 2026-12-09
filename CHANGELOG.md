@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+- Linux x64 support: the profiler builds as `libMetreja.Profiler.so` with CMake, the NuGet package ships it, and `flush` works on Linux.
+
+### Fixed
+- `alloc_by_class` counts on macOS: `ULONG` in the non-Windows PAL was 64-bit, so per-class counts from the runtime were read with the wrong stride.
+
 ## [1.0.24] — 2026-11-16
 
 ### Added
